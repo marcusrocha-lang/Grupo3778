@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Implantação - Dashboard de Clientes</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            color: #00ff88;
+            letter-spacing: 2px;
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #0099ff;
+            font-size: 1.1em;
+            letter-spacing: 1px;
+        }
+
+        .divider {
+            height: 2px;
+            background: linear-gradient(to right, transparent, #0099ff, transparent);
+            margin: 20px 0;
+            opacity: 0.6;
+        }
+
+        .filters {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            border: 2px solid #0099ff;
+            background: rgba(0, 153, 255, 0.1);
+            color: #0099ff;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .filter-btn:hover {
+            background: rgba(0, 153, 255, 0.3);
+            box-shadow: 0 0 20px rgba(0, 153, 255, 0.4);
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, #0099ff 0%, #0066cc 100%);
+            border-color: #00ff88;
+        }
+
+        .clients-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .client-card {
+            background: rgba(15, 20, 50, 0.8);
+            border: 2px solid #0099ff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(0, 153, 255, 0.2), inset 0 0 10px rgba(255, 255, 255, 0.02);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .client-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, var(--status-color), transparent);
+        }
+
+        .client-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.4), inset 0 0 15px rgba(255, 255, 255, 0.05);
+            border-color: #00ff88;
+        }
+
+        .client-card.status-green {
+            --status-color: #00ff88;
+        }
+
+        .client-card.status-yellow {
+            --status-color: #ffaa00;
+        }
+
+        .client-card.status-red {
+            --status-color: #ff3333;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 20px;
+            gap: 15px;
+        }
+
+        .client-name {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #00ff88;
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .semaforo {
+            display: flex;
+            gap: 8px;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .status-light {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+            animation: pulse 2s infinite;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .status-light.green {
+            background: #00ff88;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.8), inset 0 0 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .status-light.yellow {
+            background: #ffaa00;
+            box-shadow: 0 0 15px rgba(255, 170, 0, 0.8), inset 0 0 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .status-light.red {
+            background: #ff3333;
+            box-shadow: 0 0 15px rgba(255, 51, 51, 0.8), inset 0 0 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .status-label {
+            font-size: 0.75em;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 5px;
+        }
+
+        .status-label.green {
+            color: #00ff88;
+        }
+
+        .status-label.yellow {
+            color: #ffaa00;
+        }
+
+        .status-label.red {
+            color: #ff3333;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.7;
+            }
+        }
+
+        .field {
+            margin-bottom: 18px;
+        }
+
+        .field-label {
+            font-size: 0.85em;
+            color: #0099ff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: bold;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .field-value {
+            font-size: 0.95em;
+            color: #e0e0e0;
+            background: rgba(0, 153, 255, 0.08);
+            padding: 12px;
+            border-left: 3px solid #0099ff;
+            border-radius: 4px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .field-value.highlight {
+            border-left-color: #00ff88;
+            color: #00ff88;
+            font-weight: bold;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 40px;
+        }
+
+        .stat-box {
+            background: rgba(0, 153, 255, 0.1);
+            border: 2px solid #0099ff;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #00ff88;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #0099ff;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .legend {
+            background: rgba(0, 153, 255, 0.1);
+            border: 2px solid #0099ff;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 40px;
+        }
+
+        .legend h3 {
+            color: #00ff88;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .legend-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .legend-item {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+
+        .legend-color {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+
+        .legend-color.green {
+            background: #00ff88;
+        }
+
+        .legend-color.yellow {
+            background: #ffaa00;
+        }
+
+        .legend-color.red {
+            background: #ff3333;
+        }
+
+        .legend-text h4 {
+            color: #e0e0e0;
+            font-size: 0.9em;
+            margin-bottom: 3px;
+        }
+
+        .legend-text p {
+            color: #b0b0b0;
+            font-size: 0.85em;
+            line-height: 1.4;
+        }
+
+        .footer {
+            text-align: center;
+            padding-top: 40px;
+            border-top: 1px solid rgba(0, 153, 255, 0.2);
+            color: #888;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .clients-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .card-header {
+                flex-direction: column;
+            }
+
+            .semaforo {
+                flex-direction: row;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🚀 IMPLANTAÇÃO</h1>
+            <p>DASHBOARD DE MONITORAMENTO DE CLIENTES</p>
+            <div class="divider"></div>
+        </div>
+
+        <!-- Estatísticas -->
+        <div class="stats">
+            <div class="stat-box">
+                <div class="stat-number" id="total-clientes">16</div>
+                <div class="stat-label">Total de Clientes</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number" id="total-verde">9</div>
+                <div class="stat-label">✓ Fluxo Normal</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number" id="total-amarelo">6</div>
+                <div class="stat-label">⚠ Atenção</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number" id="total-vermelho">1</div>
+                <div class="stat-label">⚡ Crítico</div>
+            </div>
+        </div>
+
+        <!-- Legenda -->
+        <div class="legend">
+            <h3>📊 Legenda de Status</h3>
+            <div class="legend-items">
+                <div class="legend-item">
+                    <div class="legend-color green"></div>
+                    <div class="legend-text">
+                        <h4>VERDE - Fluxo Normal</h4>
+                        <p>Projeto em andamento conforme planejamento, sem intercorrências</p>
+                    </div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color yellow"></div>
+                    <div class="legend-text">
+                        <h4>AMARELO - Ponto de Atenção</h4>
+                        <p>Requer monitoramento, pendências menores ou pontos de acompanhamento</p>
+                    </div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color red"></div>
+                    <div class="legend-text">
+                        <h4>VERMELHO - Crítico</h4>
+                        <p>Requer intervenção imediata, alta complexidade ou desvios significativos</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grid de Clientes -->
+        <div class="clients-grid">
+            <!-- Cliente 1 -->
+            <div class="client-card status-yellow">
+                <div class="card-header">
+                    <div class="client-name">CAVALCA</div>
+                    <div class="semaforo">
+                        <div class="status-light yellow"></div>
+                        <span class="status-label yellow">Atenção</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📅 Data da Oportunidade</span>
+                    <div class="field-value">26/03/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">🎯 Previsão Go-Live</span>
+                    <div class="field-value highlight">17/07/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📝 Observação</span>
+                    <div class="field-value">Processo na etapa de atualização da MODELO I. Pendência: criação de Setores e Cargos pelo Núcleo de Cadastro. Tratativa conduzida via Zendesk.</div>
+                </div>
+            </div>
+
+            <!-- Cliente 2 -->
+            <div class="client-card status-yellow">
+                <div class="card-header">
+                    <div class="client-name">SUPERAFARMA</div>
+                    <div class="semaforo">
+                        <div class="status-light yellow"></div>
+                        <span class="status-label yellow">Atenção</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📅 Data da Oportunidade</span>
+                    <div class="field-value">07/01/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">🎯 Previsão Go-Live</span>
+                    <div class="field-value highlight">31/07/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📝 Observação</span>
+                    <div class="field-value">Necessário reiniciar liberação da rede credenciada. Treinamento do Portal de Agendamento concluído - operação iniciada.</div>
+                </div>
+            </div>
+
+            <!-- Cliente 3 -->
+            <div class="client-card status-red">
+                <div class="card-header">
+                    <div class="client-name">GRUPO CONSTANCE</div>
+                    <div class="semaforo">
+                        <div class="status-light red"></div>
+                        <span class="status-label red">Crítico</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📅 Data da Oportunidade</span>
+                    <div class="field-value">31/03/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">🎯 Previsão Go-Live</span>
+                    <div class="field-value highlight">03/08/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📝 Observação</span>
+                    <div class="field-value">Projeto de ALTA COMPLEXIDADE com 14 MODELOS I simultâneos. Requer acompanhamento contínuo e gestão coordenada.</div>
+                </div>
+            </div>
+
+            <!-- Cliente 4 -->
+            <div class="client-card status-green">
+                <div class="card-header">
+                    <div class="client-name">MOKSHA</div>
+                    <div class="semaforo">
+                        <div class="status-light green"></div>
+                        <span class="status-label green">Normal</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📅 Data da Oportunidade</span>
+                    <div class="field-value">15/06/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">🎯 Previsão Go-Live</span>
+                    <div class="field-value highlight">03/08/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📝 Observação</span>
+                    <div class="field-value">Projeto em andamento de forma estável. Sem impedimentos ou intercorrências. Cronograma sendo cumprido conforme planejado.</div>
+                </div>
+            </div>
+
+            <!-- Cliente 5 -->
+            <div class="client-card status-green">
+                <div class="card-header">
+                    <div class="client-name">BRASANITAS</div>
+                    <div class="semaforo">
+                        <div class="status-light green"></div>
+                        <span class="status-label green">Normal</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📅 Data da Oportunidade</span>
+                    <div class="field-value">08/04/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">🎯 Previsão Go-Live</span>
+                    <div class="field-value highlight">11/08/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📝 Observação</span>
+                    <div class="field-value">Sem intercorrências. Projeto transcorrendo normalmente.</div>
+                </div>
+            </div>
+
+            <!-- Cliente 6 -->
+            <div class="client-card status-green">
+                <div class="card-header">
+                    <div class="client-name">LPL LIGHTING</div>
+                    <div class="semaforo">
+                        <div class="status-light green"></div>
+                        <span class="status-label green">Normal</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📅 Data da Oportunidade</span>
+                    <div class="field-value">06/07/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">🎯 Previsão Go-Live</span>
+                    <div class="field-value highlight">16/08/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📝 Observação</span>
+                    <div class="field-value">Sem intercorrências. Projeto em andamento normal.</div>
+                </div>
+            </div>
+
+            <!-- Cliente 7 -->
+            <div class="client-card status-green">
+                <div class="card-header">
+                    <div class="client-name">RENAPSE</div>
+                    <div class="semaforo">
+                        <div class="status-light green"></div>
+                        <span class="status-label green">Normal</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📅 Data da Oportunidade</span>
+                    <div class="field-value">03/02/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">🎯 Previsão Go-Live</span>
+                    <div class="field-value highlight">17/08/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📝 Observação</span>
+                    <div class="field-value">Atualização da MODELO I em andamento via Zendesk. Avanço depende de Setores e Cargos pelo Núcleo de Cadastro.</div>
+                </div>
+            </div>
+
+            <!-- Cliente 8 -->
+            <div class="client-card status-green">
+                <div class="card-header">
+                    <div class="client-name">CAOA (MONTADORA)</div>
+                    <div class="semaforo">
+                        <div class="status-light green"></div>
+                        <span class="status-label green">Normal</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📅 Data da Oportunidade</span>
+                    <div class="field-value">18/02/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">🎯 Previsão Go-Live</span>
+                    <div class="field-value highlight">04/09/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📝 Observação</span>
+                    <div class="field-value">Cronograma monitorado com cliente. Necessária atualização de documentos PGR e PCMSO para continuidade da implantação.</div>
+                </div>
+            </div>
+
+            <!-- Cliente 9 -->
+            <div class="client-card status-yellow">
+                <div class="card-header">
+                    <div class="client-name">CAOA (LOJA)</div>
+                    <div class="semaforo">
+                        <div class="status-light yellow"></div>
+                        <span class="status-label yellow">Atenção</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📅 Data da Oportunidade</span>
+                    <div class="field-value">18/02/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">🎯 Previsão Go-Live</span>
+                    <div class="field-value highlight">Go-Live</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📝 Observação</span>
+                    <div class="field-value">Ponto de atenção: tempo de atendimento médico. Atualmente 20-40 min. Com SOC, pode chegar a 40min-1h10. Requer monitoramento operacional.</div>
+                </div>
+            </div>
+
+            <!-- Cliente 10 -->
+            <div class="client-card status-green">
+                <div class="card-header">
+                    <div class="client-name">DNA LABORATÓRIOS</div>
+                    <div class="semaforo">
+                        <div class="status-light green"></div>
+                        <span class="status-label green">Normal</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📅 Data da Oportunidade</span>
+                    <div class="field-value">11/02/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">🎯 Previsão Go-Live</span>
+                    <div class="field-value highlight">Go-Live</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📝 Observação</span>
+                    <div class="field-value">Pronto para go-live.</div>
+                </div>
+            </div>
+
+            <!-- Cliente 11 -->
+            <div class="client-card status-yellow">
+                <div class="card-header">
+                    <div class="client-name">DOMINGUES PINHO</div>
+                    <div class="semaforo">
+                        <div class="status-light yellow"></div>
+                        <span class="status-label yellow">Atenção</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📅 Data da Oportunidade</span>
+                    <div class="field-value">07/01/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">🎯 Previsão Go-Live</span>
+                    <div class="field-value highlight">Go-Live</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📝 Observação</span>
+                    <div class="field-value">Atualização da MODELO I com treinamento em 10/07. Vistoria de documentos (05/2026) concluída. Tratativa de Prontuários Médicos - migração Clinicare em andamento.</div>
+                </div>
+            </div>
+
+            <!-- Cliente 12 -->
+            <div class="client-card status-yellow">
+                <div class="card-header">
+                    <div class="client-name">ECORODOVIAS</div>
+                    <div class="semaforo">
+                        <div class="status-light yellow"></div>
+                        <span class="status-label yellow">Atenção</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📅 Data da Oportunidade</span>
+                    <div class="field-value">08/08/2025</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">🎯 Previsão Go-Live</span>
+                    <div class="field-value highlight">Go-Live</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📝 Observação</span>
+                    <div class="field-value">Projeto em fase avançada, próximo ao go-live.</div>
+                </div>
+            </div>
+
+            <!-- Cliente 13 -->
+            <div class="client-card status-yellow">
+                <div class="card-header">
+                    <div class="client-name">HORIENS BRASKEM</div>
+                    <div class="semaforo">
+                        <div class="status-light yellow"></div>
+                        <span class="status-label yellow">Atenção</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📅 Data da Oportunidade</span>
+                    <div class="field-value">11/03/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">🎯 Previsão Go-Live</span>
+                    <div class="field-value highlight">Go-Live</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📝 Observação</span>
+                    <div class="field-value">Em andamento realizando alguns ajustes junto com a TI. Requer acompanhamento.</div>
+                </div>
+            </div>
+
+            <!-- Cliente 14 -->
+            <div class="client-card status-yellow">
+                <div class="card-header">
+                    <div class="client-name">MARTIN BROWER</div>
+                    <div class="semaforo">
+                        <div class="status-light yellow"></div>
+                        <span class="status-label yellow">Atenção</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📅 Data da Oportunidade</span>
+                    <div class="field-value">01/10/2025</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">🎯 Previsão Go-Live</span>
+                    <div class="field-value highlight">Go-Live</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📝 Observação</span>
+                    <div class="field-value">Projeto em estágio avançado, preparação final para go-live.</div>
+                </div>
+            </div>
+
+            <!-- Cliente 15 -->
+            <div class="client-card status-red">
+                <div class="card-header">
+                    <div class="client-name">SCANIA</div>
+                    <div class="semaforo">
+                        <div class="status-light red"></div>
+                        <span class="status-label red">Crítico</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📅 Data da Oportunidade</span>
+                    <div class="field-value">08/06/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">🎯 Previsão Go-Live</span>
+                    <div class="field-value highlight">Go-Live</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📝 Observação</span>
+                    <div class="field-value">Go-live realizado conforme cronograma sem intercorrências, porém requer monitoramento pós-implementação crítico.</div>
+                </div>
+            </div>
+
+            <!-- Cliente 16 -->
+            <div class="client-card status-red">
+                <div class="card-header">
+                    <div class="client-name">ARTERIS</div>
+                    <div class="semaforo">
+                        <div class="status-light red"></div>
+                        <span class="status-label red">Crítico</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📅 Data da Oportunidade</span>
+                    <div class="field-value">30/10/2025</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">🎯 Previsão Go-Live</span>
+                    <div class="field-value highlight">A Agendar</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📝 Observação</span>
+                    <div class="field-value">Treinamento agendado para 20/07. Requer acompanhamento próximo para manter cronograma.</div>
+                </div>
+            </div>
+
+            <!-- Cliente 17 -->
+            <div class="client-card status-red">
+                <div class="card-header">
+                    <div class="client-name">ICATU</div>
+                    <div class="semaforo">
+                        <div class="status-light red"></div>
+                        <span class="status-label red">Crítico</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📅 Data da Oportunidade</span>
+                    <div class="field-value">20/03/2026</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">🎯 Previsão Go-Live</span>
+                    <div class="field-value highlight">✓ Handover</div>
+                </div>
+                <div class="field">
+                    <span class="field-label">📝 Observação</span>
+                    <div class="field-value">Handover finalizado com sucesso. Projeto concluído.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>Implantação © 2024 | Dashboard de Monitoramento | Dados atualizados em 17/07/2026</p>
+        </div>
+    </div>
+</body>
+</html>
